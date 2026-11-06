@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clima Oeste SC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: uma coluna limpa no topo (tempo agora + satélite lado a lado), faixa de 7 dias, painel do agro; classificados só abaixo de uma divisória clara */
+:root{
+  --bg:#f3f6f8; --surface:#ffffff; --fg:#14232e; --muted:#5b6b77; --line:#d9e1e7;
+  --sky:#1f6f9f; --sky-soft:#e1eef6; --rain:#2b8fd6; --warm:#c8641c; --frost:#5d7fd1;
+  --ok:#2f8a4e; --warn:#b7791f; --ad:#f7f3ea; --ad-line:#e6dcc6;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d161d; --surface:#14212b; --fg:#e4edf3; --muted:#93a5b2; --line:#24343f;
+  --sky:#6cb6e4; --sky-soft:#173041; --rain:#5fb0ec; --warm:#eb9455; --frost:#93acef;
+  --ok:#5cc07c; --warn:#e0a84a; --ad:#1d1d17; --ad-line:#3a362a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d161d; --surface:#14212b; --fg:#e4edf3; --muted:#93a5b2; --line:#24343f;
+  --sky:#6cb6e4; --sky-soft:#173041; --rain:#5fb0ec; --warm:#eb9455; --frost:#93acef;
+  --ok:#5cc07c; --warn:#e0a84a; --ad:#1d1d17; --ad-line:#3a362a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{border-bottom:1px solid var(--line);background:var(--surface)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:14px}
+.brand{font-family:var(--display);font-weight:700;font-size:1.45rem;letter-spacing:-.02em;display:flex;align-items:baseline;gap:8px}
+.brand small{font-family:var(--mono);font-size:.72rem;color:var(--muted);font-weight:400;letter-spacing:.06em;text-transform:uppercase}
+.brand b{color:var(--sky)}
+label.city{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted)}
+select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+select:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+main .wrap{display:grid;gap:28px;padding-block:24px 40px}
+.notice{font-size:.85rem;color:var(--warn);border:1px dashed var(--warn);border-radius:8px;padding:8px 12px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:20px}
+@media (max-width:820px){.hero{grid-template-columns:1fr}}
+.now{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:16px;align-content:start}
+.now .place{font-family:var(--display);font-size:1.15rem;font-weight:500}
+.now .place span{display:block;font-family:var(--mono);font-size:.75rem;color:var(--muted);letter-spacing:.05em}
+.bigline{display:flex;align-items:center;gap:16px}
+.temp{font-family:var(--display);font-size:clamp(3.6rem,10vw,5.2rem);font-weight:700;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.temp sup{font-size:.4em;vertical-align:top;margin-left:2px;font-weight:500}
+.cond{font-size:1.1rem;font-weight:700}
+.cond small{display:block;font-weight:400;color:var(--muted);font-size:.9rem}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:0}
+.facts div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.facts dt{color:var(--muted);font-size:.88rem}
+.facts dd{margin:0;font-family:var(--mono);font-size:.92rem;font-variant-numeric:tabular-nums}
+.sat{background:#0b1218;border-radius:14px;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;min-height:300px}
+.sat .bar{display:flex;gap:6px;padding:10px;flex-wrap:wrap}
+.sat button{font:inherit;font-size:.8rem;background:transparent;color:#cfe0ea;border:1px solid #2c3d49;border-radius:999px;padding:4px 12px;cursor:pointer}
+.sat button[aria-pressed="true"]{background:#cfe0ea;color:#0b1218;border-color:#cfe0ea}
+.sat figure{margin:0;display:grid;place-items:center;min-height:240px;position:relative}
+.sat img{width:100%;height:100%;object-fit:cover;display:block}
+.sat .fallback{color:#9fb3c0;text-align:center;padding:24px;font-size:.9rem;display:grid;gap:10px;justify-items:center}
+.sat .fallback svg{opacity:.5}
+.sat .fallback a{color:#8fd0ff}
+.sat .cap{font-family:var(--mono);font-size:.72rem;color:#8ea2af;padding:8px 12px;border-top:1px solid #1e2c36;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h2{font-family:var(--display);font-weight:700;font-size:1.3rem;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+h2 .eyebrow{display:block;font-family:var(--mono);font-size:.72rem;color:var(--muted);font-weight:400;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media (max-width:820px){.days{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:120px;overflow-x:auto;padding-bottom:6px}}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 10px;display:grid;gap:6px;justify-items:center;text-align:center}
+.day.today{border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+.day .dn{font-weight:700;font-size:.9rem}
+.day .dd{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.day .mm{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.95rem}
+.day .mm .mx{color:var(--warm);font-weight:500}.day .mm .mn{color:var(--frost)}
+.day .rn{font-family:var(--mono);font-size:.75rem;color:var(--rain)}
+.hours{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 16px 10px;overflow-x:auto}
+.hgrid{display:grid;grid-template-columns:repeat(24,minmax(28px,1fr));gap:4px;align-items:end;min-width:720px}
+.hcol{display:grid;gap:4px;justify-items:center}
+.hbar{width:70%;background:var(--sky-soft);border-radius:4px 4px 0 0;height:80px;display:flex;align-items:flex-end;overflow:hidden}
+.hbar i{display:block;width:100%;background:var(--rain);border-radius:4px 4px 0 0}
+.hcol .t{font-family:var(--mono);font-size:.72rem;font-variant-numeric:tabular-nums}
+.hcol .h{font-family:var(--mono);font-size:.66rem;color:var(--muted)}
+.legend{font-size:.8rem;color:var(--muted);margin-top:8px}
+.agro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:820px){.agro{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.agro{grid-template-columns:1fr}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px;align-content:start}
+.tile .k{font-size:.85rem;color:var(--muted)}
+.tile .v{font-family:var(--display);font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile .v small{font-size:.55em;font-weight:500;color:var(--muted)}
+.pill{justify-self:start;font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 10px;border:1px solid currentColor}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.frost{color:var(--frost)}
+.tile p{margin:0;font-size:.85rem;color:var(--muted)}
+.divider{display:flex;align-items:center;gap:14px;color:var(--muted);font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;margin-top:12px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.ads{background:var(--ad);border:1px solid var(--ad-line);border-radius:14px;padding:20px;display:grid;gap:16px}
+.ads-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.ads-head h2{margin:0}
+.ads-head a{color:var(--sky);font-weight:700;text-decoration:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{font:inherit;font-size:.82rem;background:var(--surface);color:var(--fg);border:1px solid var(--ad-line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ad{background:var(--surface);border:1px solid var(--ad-line);border-radius:10px;padding:14px;display:grid;gap:6px;align-content:start}
+.ad .cat{font-family:var(--mono);font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ad h3{margin:0;font-size:1rem;line-height:1.3}
+.ad .price{font-family:var(--mono);font-weight:500;color:var(--warm)}
+.ad .where{font-size:.82rem;color:var(--muted)}
+.tag-ex{font-family:var(--mono);font-size:.65rem;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;justify-self:start}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:.82rem}
+footer .wrap{padding-block:20px 28px;display:grid;gap:6px}
+footer a{color:var(--sky)}
+@media (prefers-reduced-motion:no-preference){.hbar i{transition:height .4s ease}}
+</style>
+</head>
+<body style="margin:0">
+
+<header class="top"><div class="wrap">
+  <div class="brand">Clima<b>Oeste</b> <small>Santa Catarina</small></div>
+  <a href="mapa.html" style="color:var(--sky);font-weight:700;text-decoration:none">Mapa de satélite →</a>
+  <label class="city" for="city">Cidade
+    <select id="city"></select>
+  </label>
+</div></header>
+
+<main><div class="wrap">
+  <p class="notice" id="notice" hidden>Prévia com dados de exemplo. No site publicado, a previsão e o satélite carregam ao vivo.</p>
+
+  <section class="hero" aria-label="Tempo agora">
+    <div class="now">
+      <div class="place" id="place">Chapecó<span>atualizado —</span></div>
+      <div class="bigline">
+        <div id="nowIcon"></div>
+        <div class="temp" id="temp">--<sup>°C</sup></div>
+      </div>
+      <div class="cond" id="cond">Carregando…<small></small></div>
+      <dl class="facts" id="facts"></dl>
+    </div>
+    <div class="sat">
+      <div class="bar" role="group" aria-label="Tipo de imagem">
+        <button type="button" data-band="GEOCOLOR" aria-pressed="true">Cor real</button>
+        <button type="button" data-band="13" aria-pressed="false">Infravermelho</button>
+        <button type="button" data-band="09" aria-pressed="false">Vapor d'água</button>
+      </div>
+      <figure id="satFig"></figure>
+      <div class="cap"><span>GOES-19 · Sul da América do Sul</span><span>NOAA/NESDIS · domínio público</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-hours">
+    <h2 id="h-hours"><span class="eyebrow">Próximas 24 horas</span>Chuva hora a hora</h2>
+    <div class="hours"><div class="hgrid" id="hours"></div>
+      <div class="legend">Barra azul: chance de chuva. Número: temperatura.</div></div>
+  </section>
+
+  <section aria-labelledby="h-days">
+    <h2 id="h-days"><span class="eyebrow">Próximos 7 dias</span>Previsão</h2>
+    <div class="days" id="days"></div>
+  </section>
+
+  <section aria-labelledby="h-agro">
+    <h2 id="h-agro"><span class="eyebrow">Para quem planta e cria</span>Painel do campo</h2>
+    <div class="agro" id="agro"></div>
+  </section>
+
+  <div class="divider">Classificados da região</div>
+
+  <section class="ads" aria-labelledby="h-ads">
+    <div class="ads-head">
+      <h2 id="h-ads">Classificados</h2>
+      <a href="#anunciar">Anunciar aqui →</a>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filtrar por categoria"></div>
+    <div class="list" id="ads"></div>
+  </section>
+</div></main>
+
+<footer><div class="wrap">
+  <div>Previsão: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Satélite: <a href="https://www.star.nesdis.noaa.gov/GOES/sector.php?sat=G19&sector=ssa" target="_blank" rel="noopener">NOAA GOES-19</a>. Avisos oficiais: <a href="https://alertas2.inmet.gov.br/" target="_blank" rel="noopener">INMET</a> e <a href="https://ciram.epagri.sc.gov.br/" target="_blank" rel="noopener">Epagri/Ciram</a>.</div>
+  <div>ClimaOeste é um projeto independente. Em caso de alerta, siga a Defesa Civil de SC.</div>
+</div></footer>
+
+<script>
+const CITIES=[
+  ["Chapecó",-27.10,-52.62],["Xanxerê",-26.88,-52.40],["Concórdia",-27.23,-52.03],
+  ["São Miguel do Oeste",-26.73,-53.52],["Maravilha",-26.77,-53.17],["Pinhalzinho",-26.85,-52.99],
+  ["Joaçaba",-27.18,-51.50],["Videira",-27.01,-51.15],["Dionísio Cerqueira",-26.26,-53.64],["Xaxim",-26.96,-52.53]
+];
+const WMO={0:["Céu limpo","sun"],1:["Poucas nuvens","sun"],2:["Parcialmente nublado","partly"],3:["Nublado","cloud"],
+45:["Nevoeiro","fog"],48:["Nevoeiro com geada","fog"],51:["Garoa fraca","rain"],53:["Garoa","rain"],55:["Garoa forte","rain"],
+61:["Chuva fraca","rain"],63:["Chuva","rain"],65:["Chuva forte","rain"],66:["Chuva congelante","rain"],67:["Chuva congelante","rain"],
+71:["Neve fraca","snow"],73:["Neve","snow"],75:["Neve forte","snow"],80:["Pancadas fracas","rain"],81:["Pancadas de chuva","rain"],
+82:["Pancadas fortes","rain"],95:["Trovoadas","storm"],96:["Trovoadas com granizo","storm"],99:["Temporal com granizo","storm"]};
+const ICON={
+ sun:'<circle cx="24" cy="24" r="9" fill="var(--warm)"/><g stroke="var(--warm)" stroke-width="3" stroke-linecap="round"><path d="M24 4v5M24 39v5M4 24h5M39 24h5M10 10l3.5 3.5M34.5 34.5L38 38M10 38l3.5-3.5M34.5 13.5L38 10"/></g>',
+ partly:'<circle cx="18" cy="17" r="8" fill="var(--warm)"/><path d="M15 38h20a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0 1 13z" fill="var(--muted)"/>',
+ cloud:'<path d="M12 38h24a9 9 0 0 0 0-18 12 12 0 0 0-23 3 7.5 7.5 0 0 0-1 15z" fill="var(--muted)"/>',
+ fog:'<g stroke="var(--muted)" stroke-width="3" stroke-linecap="round"><path d="M8 16h32M6 24h36M10 32h28"/></g>',
+ rain:'<path d="M12 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z" fill="var(--muted)"/><g stroke="var(--rain)" stroke-width="3" stroke-linecap="round"><path d="M16 35l-2 6M25 35l-2 6M34 35l-2 6"/></g>',
+ storm:'<path d="M12 28h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z" fill="var(--muted)"/><path d="M26 28l-6 9h6l-3 8 9-11h-6l3-6z" fill="var(--warm)"/>',
+ snow:'<path d="M12 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z" fill="var(--muted)"/><g fill="var(--frost)"><circle cx="16" cy="38" r="2"/><circle cx="24" cy="41" r="2"/><circle cx="32" cy="38" r="2"/></g>'
+};
+const icon=(code,size=48)=>`<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${ICON[(WMO[code]||WMO[3])[1]]}</svg>`;
+const desc=c=>(WMO[c]||["—"])[0];
+const DIAS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const DIR=["N","NE","L","SE","S","SO","O","NO"];
+const fmt=(n,d=0)=>Number(n).toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const $=id=>document.getElementById(id);
+
+function apiURL([,lat,lon]){
+  const p=new URLSearchParams({latitude:lat,longitude:lon,timezone:"America/Sao_Paulo",past_days:7,forecast_days:7,
+    current:"temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
+    hourly:"temperature_2m,precipitation_probability,wind_speed_10m",
+    daily:"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,sunrise,sunset,uv_index_max"});
+  return "https://api.open-meteo.com/v1/forecast?"+p;
+}
+
+// Dados de exemplo, usados só quando a API não responde (ex.: na prévia)
+function sample(){
+  const now=new Date();now.setMinutes(0,0,0);
+  const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,16)};
+  const day0=new Date(now);day0.setHours(0);day0.setDate(day0.getDate()-7);
+  const time=[],dt=[];const codes=[2,61,80,3,1,0,2, 2,63,95,3,1,0,2];
+  const mx=[27,23,22,24,26,28,29, 28,24,22,21,24,26,27],mn=[16,15,14,13,12,14,16, 17,16,14,9,7,11,14];
+  const pr=[0,12,8,1,0,0,0, 2,18,34,4,0,0,1],pp=[10,70,60,20,5,0,5, 25,80,90,35,5,5,15];
+  for(let i=0;i<14;i++){const d=new Date(day0);d.setDate(d.getDate()+i);dt.push(iso(d).slice(0,10))}
+  const ht=[],htemp=[],hpp=[],hw=[];
+  for(let i=0;i<24*14;i++){const d=new Date(day0.getTime()+i*36e5);ht.push(iso(d));const h=d.getHours();const di=Math.floor(i/24);
+    htemp.push(+(mn[di]+(mx[di]-mn[di])*Math.max(0,Math.sin((h-6)/24*2*Math.PI))).toFixed(1));
+    hpp.push(Math.min(100,Math.round(pp[di]*(0.6+0.4*Math.sin(h/3)))));hw.push(+(6+8*Math.abs(Math.sin(h/5))).toFixed(1))}
+  return {sample:true,current:{time:iso(now),temperature_2m:24.3,relative_humidity_2m:68,apparent_temperature:25.1,precipitation:0,weather_code:2,wind_speed_10m:11.2,wind_direction_10m:45,wind_gusts_10m:27.4},
+    hourly:{time:ht,temperature_2m:htemp,precipitation_probability:hpp,wind_speed_10m:hw},
+    daily:{time:dt,weather_code:codes,temperature_2m_max:mx,temperature_2m_min:mn,precipitation_sum:pr,precipitation_probability_max:pp,
+      et0_fao_evapotranspiration:[4.1,2.0,2.2,3.5,4.4,4.8,5.0, 4.6,2.1,1.8,3.0,3.9,4.5,4.7],
+      sunrise:dt.map(d=>d+"T05:31"),sunset:dt.map(d=>d+"T19:12"),uv_index_max:[9,4,5,8,10,11,11, 10,4,3,8,10,11,10]}};
+}
+
+async function load(city){
+  try{const r=await fetch(apiURL(city));if(!r.ok)throw 0;return await r.json()}
+  catch(e){return sample()}
+}
+
+function render(city,d){
+  $("notice").hidden=!d.sample;
+  const c=d.current;
+  $("place").innerHTML=`${city[0]}<span>atualizado ${c.time.slice(11,16)} · ${fmt(-city[1],2)}°S ${fmt(-city[2],2)}°O</span>`;
+  $("nowIcon").innerHTML=icon(c.weather_code,64);
+  $("temp").innerHTML=`${fmt(c.temperature_2m)}<sup>°C</sup>`;
+  const today=d.daily.time.indexOf(c.time.slice(0,10));
+  $("cond").innerHTML=`${desc(c.weather_code)}<small>Máx ${fmt(d.daily.temperature_2m_max[today])}° · Mín ${fmt(d.daily.temperature_2m_min[today])}°</small>`;
+  const facts=[["Sensação",fmt(c.apparent_temperature)+"°C"],["Umidade",fmt(c.relative_humidity_2m)+"%"],
+    ["Vento",`${fmt(c.wind_speed_10m)} km/h ${DIR[Math.round(c.wind_direction_10m/45)%8]}`],["Rajadas",fmt(c.wind_gusts_10m)+" km/h"],
+    ["Nascer do sol",d.daily.sunrise[today].slice(11)],["Pôr do sol",d.daily.sunset[today].slice(11)],
+    ["Índice UV",fmt(d.daily.uv_index_max[today])],["Chuva hoje",fmt(d.daily.precipitation_sum[today],1)+" mm"]];
+  $("facts").innerHTML=facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+
+  // 24 horas
+  const h0=Math.max(0,d.hourly.time.indexOf(c.time.slice(0,13)+":00"));
+  let hh="";for(let i=h0;i<h0+24&&i<d.hourly.time.length;i++){
+    const p=d.hourly.precipitation_probability[i]??0;
+    hh+=`<div class="hcol" title="${p}% de chance de chuva"><span class="t">${fmt(d.hourly.temperature_2m[i])}°</span><div class="hbar"><i style="height:${p}%"></i></div><span class="h">${d.hourly.time[i].slice(11,13)}h</span></div>`}
+  $("hours").innerHTML=hh;
+
+  // 7 dias
+  let dd="";for(let i=today;i<today+7&&i<d.daily.time.length;i++){
+    const dt=new Date(d.daily.time[i]+"T12:00");
+    dd+=`<div class="day${i===today?" today":""}"><span class="dn">${i===today?"Hoje":DIAS[dt.getDay()]}</span><span class="dd">${d.daily.time[i].slice(8,10)}/${d.daily.time[i].slice(5,7)}</span>${icon(d.daily.weather_code[i],40)}<span class="mm"><span class="mx">${fmt(d.daily.temperature_2m_max[i])}°</span> <span class="mn">${fmt(d.daily.temperature_2m_min[i])}°</span></span><span class="rn">${fmt(d.daily.precipitation_sum[i],0)} mm · ${d.daily.precipitation_probability_max[i]??0}%</span></div>`}
+  $("days").innerHTML=dd;
+
+  // Painel do campo
+  const sum=(a,s,e)=>a.slice(s,e).reduce((x,y)=>x+(y||0),0);
+  const past7=sum(d.daily.precipitation_sum,today-7,today), next7=sum(d.daily.precipitation_sum,today,today+7);
+  const et7=sum(d.daily.et0_fao_evapotranspiration,today,today+7), bal=next7-et7;
+  const frost=[];for(let i=today;i<today+7;i++) if(d.daily.temperature_2m_min[i]<=3) frost.push(i);
+  // janela de pulverização: próximas 24h com vento entre 3 e 10 km/h e chance de chuva < 20%
+  let win=0;for(let i=h0;i<h0+24;i++){const w=d.hourly.wind_speed_10m[i],p=d.hourly.precipitation_probability[i]??0;if(w>=3&&w<=10&&p<20)win++}
+  const minNext=Math.min(...d.daily.temperature_2m_min.slice(today,today+7));
+  $("agro").innerHTML=[
+    `<div class="tile"><span class="k">Chuva últimos 7 dias</span><span class="v">${fmt(past7)} <small>mm</small></span><p>Previstos ${fmt(next7)} mm para os próximos 7.</p></div>`,
+    `<div class="tile"><span class="k">Balanço hídrico 7 dias</span><span class="v">${bal>=0?"+":""}${fmt(bal)} <small>mm</small></span><span class="pill ${bal>=0?"ok":"warn"}">${bal>=0?"Solo recebe água":"Solo perde água"}</span><p>Chuva prevista menos evapotranspiração (${fmt(et7)} mm).</p></div>`,
+    `<div class="tile"><span class="k">Risco de geada</span><span class="v">${fmt(minNext)}° <small>mín. da semana</small></span><span class="pill ${frost.length?"frost":"ok"}">${frost.length?frost.length+" dia(s) com mín. ≤ 3 °C":"Sem risco"}</span><p>Considera temperatura do ar a 2 m.</p></div>`,
+    `<div class="tile"><span class="k">Janela de pulverização</span><span class="v">${win} <small>h nas próx. 24 h</small></span><span class="pill ${win>=4?"ok":"warn"}">${win>=4?"Boa":"Restrita"}</span><p>Vento de 3 a 10 km/h e chuva abaixo de 20%.</p></div>`
+  ].join("");
+}
+
+// Satélite
+const SAT=b=>`https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/ssa/${b}/latest.jpg`;
+function showSat(b){
+  document.querySelectorAll(".sat button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.band===b));
+  const fig=$("satFig");
+  fig.innerHTML=`<img alt="Imagem de satélite GOES-19 do Sul do Brasil" src="${SAT(b)}?t=${Date.now()/6e5|0}">`;
+  fig.querySelector("img").onerror=()=>{fig.innerHTML=`<div class="fallback"><svg width="56" height="56" viewBox="0 0 48 48"><path d="M6 30l10-10 8 8 6-6 12 12" stroke="#9fb3c0" stroke-width="3" fill="none"/><circle cx="34" cy="14" r="4" fill="#9fb3c0"/></svg>Aqui aparece a imagem mais recente do GOES-19, atualizada a cada 10 minutos.<a href="https://www.star.nesdis.noaa.gov/GOES/sector.php?sat=G19&sector=ssa" target="_blank" rel="noopener">Ver na NOAA</a></div>`};
+}
+document.querySelectorAll(".sat button").forEach(b=>b.addEventListener("click",()=>showSat(b.dataset.band)));
+
+// Classificados (exemplos)
+const ADS=[
+  ["Agro","Trator Massey Ferguson 4275, 1998, revisado","R$ 98.000","Chapecó"],
+  ["Agro","Silagem de milho, fardos de 600 kg","R$ 380 / fardo","Pinhalzinho"],
+  ["Imóveis","Chácara 2 ha com açude, Linha Faxinal","R$ 420.000","Xaxim"],
+  ["Imóveis","Apartamento 2 quartos, bairro Efapi","R$ 1.600 / mês","Chapecó"],
+  ["Serviços","Instalação de para-raios e aterramento","Orçamento grátis","Concórdia"],
+  ["Veículos","Fiat Strada 1.4 Working 2019","R$ 72.900","São Miguel do Oeste"],
+  ["Serviços","Conserto de telhado após temporal","Atende fim de semana","Xanxerê"],
+  ["Agro","Novilhas Jersey prenhes, 12 cabeças","R$ 6.500 / cabeça","Maravilha"]
+];
+let cat="Todos";
+function renderAds(){
+  const cats=["Todos",...new Set(ADS.map(a=>a[0]))];
+  $("chips").innerHTML=cats.map(c=>`<button type="button" aria-pressed="${c===cat}">${c}</button>`).join("");
+  $("chips").querySelectorAll("button").forEach(b=>b.onclick=()=>{cat=b.textContent;renderAds()});
+  $("ads").innerHTML=ADS.filter(a=>cat==="Todos"||a[0]===cat).map(([c,t,p,w])=>`<article class="ad"><span class="cat">${c}</span><h3>${t}</h3><span class="price">${p}</span><span class="where">${w}</span><span class="tag-ex">exemplo</span></article>`).join("");
+}
+
+const sel=$("city");
+sel.innerHTML=CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("");
+let saved=0;try{saved=+localStorage.getItem("cidade")||0}catch(e){}
+sel.value=saved;
+async function go(){const c=CITIES[+sel.value];try{localStorage.setItem("cidade",sel.value)}catch(e){}render(c,await load(c))}
+sel.addEventListener("change",go);
+render(CITIES[saved],sample());
+go();showSat("GEOCOLOR");renderAds();
+</script>
+</body>
+</html>
