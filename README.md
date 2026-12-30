@@ -1,9 +1,8 @@
-# ClimaOeste
+# Corrida da Turma
 
-Site de tempo do Oeste de Santa Catarina.
+Joguinho de corrida visto de cima, para até 6 jogadores, cada um no seu celular ou computador.
 
-- `index.html`: previsão da cidade, painel do campo e classificados
-- `mapa.html`: mapa de satélite GOES-19 animado (cor real, infravermelho, radar)
-- `sc-geo.js`: limites de SC e municípios
+- `index.html`: o jogo pronto, em um arquivo só (é o que o site mostra).
+- `fonte/jogo.html`: o código do jogo sem as bibliotecas embutidas (PeerJS e qrcode-generator).
 
-Dados gratuitos: NOAA GOES-19 via NASA GIBS, Open-Meteo, RainViewer, IBGE (geodata-br).
+O site anterior, Clima Oeste, está guardado no branch `backup-clima-oeste`.
