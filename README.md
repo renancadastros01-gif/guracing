@@ -1,4 +1,4 @@
-# Corrida da Turma
+# Gu Racing
 
 Joguinho de corrida visto de cima, para até 6 jogadores, cada um no seu celular ou computador.
 
